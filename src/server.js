@@ -360,7 +360,7 @@ function handleMCPRequest(db, request) {
       tools: [
         {
           name: 'search_code',
-          description: 'Search the indexed codebase for a query.',
+          description: 'Search the indexed codebase with an FTS5 keyword query.',
           inputSchema: {
             type: 'object',
             properties: {
@@ -369,6 +369,40 @@ function handleMCPRequest(db, request) {
               language: { type: 'string', description: 'Filter by language.' },
             },
             required: ['query'],
+          },
+        },
+        {
+          name: 'get_symbol',
+          description: 'Get the full context of a function, class or variable.',
+          inputSchema: {
+            type: 'object',
+            properties: {
+              name: { type: 'string', description: 'Symbol name.' },
+              path: { type: 'string', description: 'Restrict the lookup to this file path.' },
+            },
+            required: ['name'],
+          },
+        },
+        {
+          name: 'get_dependencies',
+          description: "Show what a file imports.",
+          inputSchema: {
+            type: 'object',
+            properties: {
+              path: { type: 'string', description: 'Path of the file, relative to the project root.' },
+            },
+            required: ['path'],
+          },
+        },
+        {
+          name: 'summarize_module',
+          description: 'Get a high-level summary of a module: its files, languages and symbol counts.',
+          inputSchema: {
+            type: 'object',
+            properties: {
+              path: { type: 'string', description: 'Module path prefix, relative to the project root.' },
+            },
+            required: ['path'],
           },
         },
       ],
@@ -435,20 +469,39 @@ function handleMCPRequest(db, request) {
       const file = db.prepare('SELECT id, content FROM files WHERE path = ?').get(filePath);
       if (!file) return { error: 'File not found' };
 
-      // Simple regex-based import extraction
+      // Simple regex-based import extraction.
+      //
+      // The old JS/TS pattern was /(?:import|require)\s*\(?['"]([^'"]+)['"]\)?/,
+      // which only matched a bare specifier directly after the keyword. It
+      // matched 'import "x"' and "require('x')", but NOT the most common
+      // form of all: 'import { a, b } from "./x"' -- the braces sit between
+      // the keyword and the string, so the pattern found nothing and
+      // get_dependencies returned imports: [] for ordinary ES modules.
+      // 'export { a } from "./x"' has the same shape and was also missed.
       const imports = [];
       const importRegex = {
-        javascript: /(?:import|require)\s*\(?['"]([^'"]+)['"]\)?/g,
-        typescript: /(?:import|require)\s*\(?['"]([^'"]+)['"]\)?/g,
+        javascript: /(?:from\s*|import\s*|require\s*\()\s*['"]([^'"]+)['"]/g,
+        typescript: /(?:from\s*|import\s*|require\s*\()\s*['"]([^'"]+)['"]/g,
         python: /(?:from|import)\s+([\w.]+)/g,
         rust: /use\s+([\w:]+)/g,
         go: /import\s*\(?\s*['"]([^'"]+)['"]/g,
       };
 
+      // 'export { a } from "./x"' has no 'import' keyword at all, so it needs
+      // its own pattern.
+      const exportRegex = /export\s+(?:\*|\{[^}]*\})\s+from\s*['"]([^'"]+)['"]/g;
+
       const regex = importRegex[file.language] || importRegex.javascript;
       let match;
       while ((match = regex.exec(file.content)) !== null) {
         imports.push(match[1]);
+      }
+
+      if (file.language === 'javascript' || file.language === 'typescript') {
+        exportRegex.lastIndex = 0;
+        while ((match = exportRegex.exec(file.content)) !== null) {
+          imports.push(match[1]);
+        }
       }
 
       return { file: filePath, imports: [...new Set(imports)] };

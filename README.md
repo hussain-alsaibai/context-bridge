@@ -2,7 +2,7 @@
 
 > **Bridge the context gap between your codebase and AI coding tools.**
 
-Context Bridge is a lightweight MCP (Model Context Protocol) server that builds a persistent semantic knowledge graph of your codebase. It enables AI assistants to query complex codebases with sub-millisecond latency, eliminating the need to re-read files every session.
+Context Bridge is a lightweight MCP (Model Context Protocol) server that builds a persistent index of your codebase. It enables AI assistants to query complex codebases with sub-millisecond latency, eliminating the need to re-read files every session.
 
 ## Why?
 
@@ -12,13 +12,13 @@ AI coding tools are powerful but suffer from a **context gap**:
 - They can't learn from your coding conventions
 - 23 minutes of developer focus are lost per context switch
 
-Context Bridge solves this by indexing your codebase into a local knowledge graph that persists across sessions.
+Context Bridge solves this by indexing your codebase into a local store that persists across sessions.
 
 ## Features
 
-- **Semantic Code Search** — Query code with natural language
-- **Persistent Knowledge Graph** — SQLite-based, survives restarts
-- **Sub-millisecond Queries** — FTS5 + precomputed embeddings
+- **Fast Code Search** — Full-text keyword search over every indexed file
+- **Persistent Index** — SQLite-based, survives restarts
+- **Sub-millisecond Queries** — SQLite FTS5
 - **MCP Protocol** — Works with Claude Code, Cursor, and any MCP client
 - **Auto-indexing** — Watches files and updates the index automatically
 - **Zero Cloud** — Everything runs locally
@@ -64,11 +64,15 @@ Create `.context-bridge.json` in your project root:
 
 | Tool | Description |
 |------|-------------|
-| `search_code` | Search code with natural language or regex |
+| `search_code` | Search code with an FTS5 keyword query |
 | `get_symbol` | Get full context of a function/class/variable |
 | `get_dependencies` | Show what a file depends on |
-| `get_callers` | Find all callers of a function |
 | `summarize_module` | Get a high-level summary of a module |
+
+> **Search syntax:** `search_code` is a keyword engine, not a semantic one. It
+> takes an FTS5 query string, so `slugify` or `index*` match, and a natural
+> sentence like `how do we index files` does not. Combine terms with `OR`, or
+> use a prefix `*`.
 
 ## Architecture
 
@@ -89,7 +93,8 @@ Create `.context-bridge.json` in your project root:
 
 ## Status
 
-**v0.2.1** — the server speaks JSON-RPC, the dialect every MCP client uses.
+**v0.2.2** — the README now matches the server, and every tool it names is
+reachable.
 
 - `v0.1.0` shipped on 2026-06-20 and was broken: it threw on startup, matched
   no files, and lost the index on every re-index. It was fixed on 2026-10-25 in
@@ -103,8 +108,23 @@ Create `.context-bridge.json` in your project root:
   asserted the same wrong shape. Fixed in v0.2.1 (commit `688f79c`), which
   adds a contract test that drives a real handshake over stdio.
 - CI now runs on every push and pull request: install, test, lint.
+- `v0.2.1` shipped a README that advertised five MCP tools. The server
+  implemented four and advertised one, so `get_symbol`, `get_dependencies` and
+  `summarize_module` were unreachable for any client that discovers tools by
+  listing them. `get_callers` was advertised in the README but implemented
+  nowhere, and the `relationships` table it would have queried was created and
+  never populated -- the README described a graph feature that did not exist.
+  The README also claimed "FTS5 + precomputed embeddings" and natural-language
+  search; there are no embeddings, and `search_code` is a keyword engine.
+  Fixed in v0.2.2, which advertises all four real tools and drops the claims.
+- `get_dependencies` returned `imports: []` for ordinary ES modules. The
+  pattern only matched a bare specifier directly after the keyword, so
+  `import { a } from "./x"` -- the most common form -- was missed, as was
+  `export { a } from "./x"`. Fixed in v0.2.2.
 
-Run the test suite with `npm test` (7 tests).
+Run the test suite with `npm test` (10 tests). One of them parses this README
+and fails if it documents a tool the server does not implement or advertise, so
+this drift cannot come back.
 
 ## License
 

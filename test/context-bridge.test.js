@@ -208,3 +208,66 @@ test('the indexer creates the database directory when it is missing', () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// Regression: the JS/TS import pattern was
+// /(?:import|require)\s*\(?['"]([^'"]+)['"]\)?/ , which only matches a bare
+// specifier sitting directly after the keyword. It found 'import "x"' and
+// "require('x')", but NOT 'import { a, b } from "./x"' -- the braces are
+// between the keyword and the string. That is the most common ES module form,
+// so get_dependencies returned imports: [] for ordinary modules.
+// 'export { a } from "./x"' was missed too: it has no 'import' keyword at all.
+test('get_dependencies finds imports in the common ES module forms', () => {
+  const dir = makeProject();
+  try {
+    run(['init'], dir);
+    writeFileSync(
+      join(dir, 'src', 'app.js'),
+      'import { slugify } from "./util.js";\n' +
+      'import fs from "node:fs";\n' +
+      'import "side-effect";\n' +
+      'const path = require("node:path");\n' +
+      'export { slugify } from "./util.js";\n' +
+      'export function hello(name) { return name; }\n'
+    );
+    run(['index'], dir);
+
+    const cfgPath = join(dir, '.context-bridge.json');
+    const cfg = JSON.parse(readFileSync(cfgPath, 'utf-8'));
+    cfg.watch = false;
+    writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
+
+    const request = JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name: 'get_dependencies', arguments: { path: 'src/app.js' } },
+    });
+    const out = execFileSync('node', [SERVER, 'serve'], {
+      cwd: dir,
+      encoding: 'utf-8',
+      input: request + '\n',
+    });
+    const line = out.split('\n').find((l) => l.trim().startsWith('{'));
+    const parsed = JSON.parse(line);
+    const imports = parsed.result.imports || [];
+
+    assert.ok(
+      imports.includes('./util.js'),
+      'expected the named import from "./util.js" to be found'
+    );
+    assert.ok(
+      imports.includes('node:fs'),
+      'expected the default import from "node:fs" to be found'
+    );
+    assert.ok(
+      imports.includes('side-effect'),
+      'expected the bare side-effect import to be found'
+    );
+    assert.ok(
+      imports.includes('node:path'),
+      'expected the require("node:path") call to be found'
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
