@@ -1,0 +1,31 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.hussain-alsaibai/context-bridge",
+  "description": "MCP server that indexes a codebase into a persistent local store so AI coding tools can query code, symbols, dependencies, and module summaries without re-reading files each session.",
+  "title": "Context Bridge",
+  "repository": {
+    "url": "https://github.com/hussain-alsaibai/context-bridge",
+    "source": "github"
+  },
+  "version": "0.2.2",
+  "websiteUrl": "https://github.com/hussain-alsaibai/context-bridge#readme",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "@hussain-alsaibai/context-bridge",
+      "version": "0.2.2",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "github": {
+        "owner": "hussain-alsaibai",
+        "repo": "context-bridge"
+      }
+    }
+  }
+}

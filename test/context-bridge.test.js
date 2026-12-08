@@ -27,6 +27,7 @@ function countIndexed(out) {
   return m ? { files: Number(m[1]), symbols: Number(m[2]) } : null;
 }
 
+
 // Regression: the glob matcher used to translate only '*', so the default
 // include pattern '**/*.{js,ts,...}' matched nothing and the indexer always
 // reported 0 files.
@@ -117,6 +118,45 @@ test('a real MCP client handshake works over stdio (JSON-RPC)', () => {
     assert.ok(!call.error, 'tools/call must not error');
     assert.ok(Array.isArray(call.result.results), 'expected search results');
     assert.ok(call.result.results.length > 0, 'expected at least one match');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// Regression: the version was hardcoded in three places and had drifted to
+// three different values (0.2.0 in VERSION, 0.2.1 in serverInfo, 0.2.2 in
+// package.json). The MCP registry requires the serverInfo version to match
+// the published package version, so a drifting copy breaks publishing.
+test('server version matches package.json version', () => {
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf-8'));
+  const dir = makeProject();
+  try {
+    run(['init'], dir);
+    const cfgPath = join(dir, '.context-bridge.json');
+    const cfg = JSON.parse(readFileSync(cfgPath, 'utf-8'));
+    cfg.watch = false;
+    writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
+
+    const requests = [
+      { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} },
+      { jsonrpc: '2.0', id: 2, method: 'server/discover', params: {} },
+    ].map((r) => JSON.stringify(r)).join('\n');
+
+    const out = execFileSync('node', [SERVER, 'serve'], {
+      cwd: dir,
+      encoding: 'utf-8',
+      input: requests + '\n',
+    });
+    const parsed = out.split('\n').filter((l) => l.trim().startsWith('{')).map((l) => JSON.parse(l));
+
+    const init = parsed.find((m) => m.id === 1);
+    assert.ok(init?.result?.serverInfo, 'initialize must report serverInfo');
+    assert.equal(init.result.serverInfo.version, pkg.version);
+    assert.equal(init.result.serverInfo.name, pkg.name);
+
+    const discover = parsed.find((m) => m.id === 2);
+    assert.ok(discover?.result?.serverInfo, 'server/discover must report serverInfo');
+    assert.equal(discover.result.serverInfo.version, pkg.version);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

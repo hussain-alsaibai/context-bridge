@@ -12,7 +12,16 @@ import { readFileSync, existsSync, readdirSync, statSync, mkdirSync } from 'fs';
 import { resolve, join, relative, extname, dirname } from 'path';
 import { createServer } from 'http';
 
-const VERSION = '0.2.0';
+// One source of truth for the version. It used to be hardcoded in three
+// places and had drifted to three different values (0.2.0 here, 0.2.1 in
+// serverInfo, 0.2.2 in package.json). The MCP registry requires the
+// serverInfo version to match the published package version, so a hardcoded
+// copy is a publishing bug waiting to happen.
+const PKG = JSON.parse(
+  readFileSync(new URL('../package.json', import.meta.url), 'utf8')
+);
+const VERSION = PKG.version;
+const SERVER_NAME = PKG.name;
 
 // --- Database Setup ---
 function initDb(dbPath) {
@@ -353,7 +362,7 @@ function handleMCPRequest(db, request) {
     return {
       protocolVersion: '2025-06-18',
       capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: 'context-bridge', version: '0.2.1' },
+      serverInfo: { name: SERVER_NAME, version: VERSION },
     };
   } else if (method === 'tools/list') {
     return {
@@ -412,7 +421,7 @@ function handleMCPRequest(db, request) {
     return {
       protocolVersion: '2026-07-28',
       capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: 'context-bridge', version: '0.2.1' },
+      serverInfo: { name: SERVER_NAME, version: VERSION },
     };
   }
 

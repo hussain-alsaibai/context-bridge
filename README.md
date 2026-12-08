@@ -43,8 +43,40 @@ claude mcp add context-bridge -- node /path/to/context-bridge/src/server.js serv
 
 > **Note:** the unscoped npm name `context-bridge` is owned by an unrelated
 > third-party package, so `npm install -g context-bridge` installs that package
-> instead of this one. Use the clone-and-install steps above until an official
-> npm release under a scoped name is available.
+> instead of this one. This project publishes under the scoped name
+> `@hussain-alsaibai/context-bridge`; the clone-and-install steps above work
+> regardless of npm availability.
+
+## Install from npm
+
+```bash
+npm install -g @hussain-alsaibai/context-bridge
+
+# Initialize in your project
+cd your-project
+context-bridge init
+
+# Start the MCP server
+context-bridge serve
+
+# Or use with Claude Code
+claude mcp add context-bridge -- context-bridge serve
+```
+
+## Run in Docker
+
+```bash
+docker build -t context-bridge .
+docker run -i --rm \
+  -v "$PWD:/workspace:ro" \
+  -v context-bridge-data:/data \
+  context-bridge
+```
+
+The server reads `.context-bridge.json` from the working directory and writes
+its index to the `dbPath` configured there (point it at `/data` to persist the
+index across container restarts). Run `context-bridge init` once in the
+mounted project to create that config file.
 
 ## Configuration
 
