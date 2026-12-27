@@ -9,7 +9,17 @@
   },
   "version": "0.2.3",
   "websiteUrl": "https://github.com/hussain-alsaibai/context-bridge#readme",
-  "packages": [],
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/hussain-alsaibai/context-bridge/releases/download/v0.2.3/context-bridge.mcpb",
+      "fileSha256": "3a1f8d2dc1166b87fffb33db52943edb8b3de6382b63d6dd26ba7808d6a34deb",
+      "version": "0.2.3",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ],
   "_meta": {
     "io.modelcontextprotocol.registry/publisher-provided": {
       "github": {
