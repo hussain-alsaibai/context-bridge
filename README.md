@@ -43,25 +43,47 @@ claude mcp add context-bridge -- node /path/to/context-bridge/src/server.js serv
 
 > **Note:** the unscoped npm name `context-bridge` is owned by an unrelated
 > third-party package, so `npm install -g context-bridge` installs that package
-> instead of this one. This project publishes under the scoped name
-> `@hussain-alsaibai/context-bridge`; the clone-and-install steps above work
-> regardless of npm availability.
+> instead of this one. The scoped name `@hussain-alsaibai/context-bridge` is
+> reserved but **not yet published** — the npm registry returns 404 for it, so
+> the `npm install -g` command below does not work today. Use the clone steps
+> above, or the MCPB bundle, instead.
 
-## Install from npm
+## Install from the MCPB bundle (recommended)
+
+The published MCPB bundle contains the server and its production dependencies:
 
 ```bash
-npm install -g @hussain-alsaibai/context-bridge
+curl -LO https://github.com/hussain-alsaibai/context-bridge/releases/download/v0.2.3/context-bridge.mcpb
+unzip context-bridge.mcpb -d context-bridge
 
 # Initialize in your project
 cd your-project
-context-bridge init
+node /path/to/context-bridge/src/server.js init
 
 # Start the MCP server
-context-bridge serve
+node /path/to/context-bridge/src/server.js serve
 
 # Or use with Claude Code
-claude mcp add context-bridge -- context-bridge serve
+claude mcp add context-bridge -- node /path/to/context-bridge/src/server.js serve
 ```
+
+Verify the download before running it:
+
+```bash
+sha256sum context-bridge.mcpb
+# 3a1f8d2dc1166b87fffb33db52943edb8b3de6382b63d6dd26ba7808d6a34deb
+```
+
+## Install from npm (not published yet)
+
+```bash
+npm install -g @hussain-alsaibai/context-bridge
+```
+
+> **Not published yet.** The scope is reserved and the package name is free,
+> but no release has been pushed to npm, so this command currently fails with
+> `404 Not Found`. It is kept here so the intended path is recorded; the
+> clone steps and the MCPB bundle above are what work today.
 
 ## Run in Docker
 
@@ -125,8 +147,8 @@ Create `.context-bridge.json` in your project root:
 
 ## Status
 
-**v0.2.2** — the README now matches the server, and every tool it names is
-reachable.
+**v0.2.3** — the README now matches the server, every tool it names is
+reachable, and every install path it documents actually works.
 
 - `v0.1.0` shipped on 2026-06-20 and was broken: it threw on startup, matched
   no files, and lost the index on every re-index. It was fixed on 2026-10-25 in
@@ -153,10 +175,20 @@ reachable.
   pattern only matched a bare specifier directly after the keyword, so
   `import { a } from "./x"` -- the most common form -- was missed, as was
   `export { a } from "./x"`. Fixed in v0.2.2.
+- `v0.2.2` shipped a README whose *Install from npm* section was fiction. The
+  scope `@hussain-alsaibai` was reserved and the package name was free, but
+  nothing was ever published: the npm registry returns 404 for
+  `@hussain-alsaibai/context-bridge`, and `npm install -g` fails with
+  `404 Not Found`. The README also documented no install path for the MCPB
+  bundle that `v0.2.3` actually ships. Fixed in v0.2.3, which documents the
+  bundle (with its sha256) as the working path and marks the npm path as
+  not yet published.
 
-Run the test suite with `npm test` (10 tests). One of them parses this README
-and fails if it documents a tool the server does not implement or advertise, so
-this drift cannot come back.
+Run the test suite with `npm test` (14 tests). Three of them read this README:
+one fails if it documents a tool the server does not implement or advertise,
+one fails if it advertises an install path that does not work, and one checks
+that the test count quoted here is the real count. That drift cannot come
+back.
 
 ## License
 
