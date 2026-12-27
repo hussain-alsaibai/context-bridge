@@ -1,0 +1,21 @@
+{
+  "manifest_version": "0.2",
+  "name": "context-bridge",
+  "version": "0.2.3",
+  "description": "Persistent local code index so AI coding tools query code, symbols and deps fast.",
+  "author": {
+    "name": "hussain-alsaibai"
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "src/server.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/src/server.js"
+      ],
+      "env": {}
+    }
+  },
+  "license": "MIT"
+}
