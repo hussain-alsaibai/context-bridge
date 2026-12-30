@@ -1,0 +1,42 @@
+{
+  "id": "context-bridge",
+  "name": "Context Bridge",
+  "description": "Persistent local code index so AI coding tools query code, symbols, and dependency edges fast. Indexes a project into a local SQLite store and answers symbol, reference, and dependency questions across the whole repo.",
+  "version": "0.2.3",
+  "categories": [
+    "developer-tools"
+  ],
+  "skills": [
+    "skills"
+  ],
+  "activation": {
+    "onStartup": false
+  },
+  "enabledByDefault": true,
+  "mcpServers": {
+    "context-bridge": {
+      "transport": "stdio",
+      "command": "node",
+      "args": [
+        "./src/server.js"
+      ],
+      "description": "Local code index: search_code, find_symbol, find_references, get_dependencies, get_file_symbols, index_project."
+    }
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "indexRoot": {
+        "type": "string",
+        "description": "Default project root the indexer scans when a tool call does not supply an explicit path."
+      }
+    }
+  },
+  "uiHints": {
+    "indexRoot": {
+      "label": "Index root",
+      "help": "Optional default project root for context-bridge. When unset, each index_project call supplies its own path."
+    }
+  }
+}

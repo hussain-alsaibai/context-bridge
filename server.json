@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.hussain-alsaibai/context-bridge",
   "description": "Persistent local code index so AI coding tools query code, symbols and deps fast.",
-  "title": "Context Bridge",
+  "title": "Context Bridge — code index, symbols, AST, dependency graph",
   "repository": {
     "url": "https://github.com/hussain-alsaibai/context-bridge",
     "source": "github"

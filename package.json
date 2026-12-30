@@ -12,6 +12,15 @@
     "SECURITY.md",
     "LICENSE"
   ],
+  "openclaw": {
+    "extensions": [
+      "./src/plugin.js"
+    ],
+    "install": {
+      "clawhubSpec": "clawhub:context-bridge",
+      "defaultChoice": "clawhub"
+    }
+  },
   "bin": {
     "context-bridge": "src/server.js"
   },
