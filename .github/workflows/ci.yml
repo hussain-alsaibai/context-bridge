@@ -12,16 +12,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Node 24 is required to run the openclaw CLI: the published package
+      # declares "engines": { "node": ">=24.16.0 <25 || >=26.1.0" }. On Node 20
+      # npm's engine filter skips every modern openclaw release and silently
+      # falls back to the ancient 0.0.1 placeholder, which ships no bin at
+      # all -- so `npx openclaw` fails with "could not determine executable
+      # to run" instead of a clear engine error.
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       # better-sqlite3 is a native module, so a compiler toolchain is needed
       # to build it from source. GitHub's ubuntu-latest runners already have
       # build-essential; a local install without a compiler falls back to the
       # prebuilt binary, and fails if neither is available.
+      #
+      # --include=dev is required: esbuild is a devDependency and npm drops
+      # devDependencies when NODE_ENV=production, which would leave the
+      # plugin bundler missing. allowScripts in package.json lets esbuild's
+      # postinstall place its native binary.
       - name: Install dependencies
-        run: npm install
+        run: npm install --include=dev
 
       # This suite covers the three P0 bugs that shipped broken from launch
       # (2026-06-20) until 2026-10-25, plus the standalone-indexer and
@@ -36,6 +47,9 @@ jobs:
       # createRequire(<root>/package.json), so esbuild must be installed and
       # executable in the checkout. Without it, pack fails with "Install
       # esbuild in this plugin's devDependencies" and produces no artifact.
+      #
+      # The version is pinned so a future openclaw release cannot break the
+      # build without a deliberate bump here.
       - name: Verify the plugin artifact packs
         run: |
-          npx --yes openclaw plugins pack --root . --json
+          npx --yes openclaw@2026.12.25 plugins pack --root . --json
