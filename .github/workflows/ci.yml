@@ -31,3 +31,11 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      # `openclaw plugins pack` resolves esbuild with
+      # createRequire(<root>/package.json), so esbuild must be installed and
+      # executable in the checkout. Without it, pack fails with "Install
+      # esbuild in this plugin's devDependencies" and produces no artifact.
+      - name: Verify the plugin artifact packs
+        run: |
+          npx --yes openclaw plugins pack --root . --json
